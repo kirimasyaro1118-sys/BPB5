@@ -8,6 +8,25 @@
     return;
   }
 
+  // ローカル管理画面(admin.html)で編集された下書きデータがあれば優先読み込み
+  let currentData = PORTAL_DATA;
+  const savedData = localStorage.getItem('bpb5_custom_data');
+  if (savedData) {
+    try {
+      const parsed = JSON.parse(savedData);
+      if (parsed && typeof parsed === 'object') {
+        currentData = {
+          profile: parsed.profile || PORTAL_DATA.profile,
+          sites: Array.isArray(parsed.sites) ? parsed.sites : PORTAL_DATA.sites,
+          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts,
+          contact: parsed.contact || PORTAL_DATA.contact
+        };
+      }
+    } catch (e) {
+      console.warn('Failed to parse bpb5_custom_data, fallback to PORTAL_DATA', e);
+    }
+  }
+
   // --- SNS・各種ブランドSVGアイコン ---
   const BRAND_ICONS = {
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
@@ -45,7 +64,7 @@
 
   // --- ヘッダー＆プロフィール描画 ---
   function renderProfile() {
-    const p = PORTAL_DATA.profile || {};
+    const p = currentData.profile || {};
     const headerTitle = document.getElementById('header-site-title');
     const headerIcon = document.getElementById('header-logo-icon');
     const heroSection = document.getElementById('hero-section');
@@ -78,7 +97,7 @@
     const countEl = document.getElementById('sites-count');
     if (!grid) return;
 
-    const sites = (PORTAL_DATA.sites || []).filter(s => !s.hidden);
+    const sites = (currentData.sites || []).filter(s => !s.hidden);
     if (countEl) countEl.textContent = `${sites.length} サイト`;
 
     grid.innerHTML = sites.map(site => {
@@ -116,7 +135,7 @@
     const countEl = document.getElementById('accounts-count');
     if (!grid) return;
 
-    const accounts = (PORTAL_DATA.accounts || []).filter(a => !a.hidden);
+    const accounts = (currentData.accounts || []).filter(a => !a.hidden);
     const activeCount = accounts.filter(a => isActiveUrl(a.url)).length;
     const draftCount = accounts.length - activeCount;
 
@@ -157,7 +176,7 @@
   // --- お問い合わせ描画 ---
   function renderContact() {
     const card = document.getElementById('contact-card');
-    const c = PORTAL_DATA.contact;
+    const c = currentData.contact;
     if (!card || !c) return;
 
     card.innerHTML = `

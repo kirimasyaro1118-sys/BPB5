@@ -1,0 +1,583 @@
+// =========================================================================
+// 炊きパン’s リンクまとめ (BPB5) ローカル管理画面ロジック (admin.js)
+// BPB3 と同じ操作感で編集・並び替え・data.js 直接保存・バックアップ復元に対応
+// =========================================================================
+
+(function () {
+  const STORAGE_KEY = 'bpb5_custom_data';
+
+  let currentData = JSON.parse(JSON.stringify(PORTAL_DATA));
+
+  // LocalStorage の下書きデータがあれば読み込み
+  const savedData = localStorage.getItem(STORAGE_KEY);
+  if (savedData) {
+    try {
+      const parsed = JSON.parse(savedData);
+      if (parsed && typeof parsed === 'object') {
+        currentData = {
+          profile: parsed.profile || PORTAL_DATA.profile,
+          sites: Array.isArray(parsed.sites) ? parsed.sites : PORTAL_DATA.sites,
+          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts,
+          contact: parsed.contact || PORTAL_DATA.contact
+        };
+      }
+    } catch (e) {
+      console.error('Failed to parse bpb5_custom_data', e);
+    }
+  }
+
+  // --- DOM参照 ---
+  // ヘッダー操作
+  const exportDataJsBtn = document.getElementById('export-datajs-btn');
+  const exportJsonBtn = document.getElementById('export-json-btn');
+  const importJsonFile = document.getElementById('import-json-file');
+  const resetDataBtn = document.getElementById('reset-data-btn');
+
+  // サイトフォーム
+  const siteForm = document.getElementById('site-form');
+  const siteFormTitle = document.getElementById('site-form-title');
+  const siteIdInput = document.getElementById('site-id');
+  const siteTitleInput = document.getElementById('site-title');
+  const siteCodeInput = document.getElementById('site-code');
+  const siteCategoryInput = document.getElementById('site-category');
+  const siteIconInput = document.getElementById('site-icon');
+  const siteColorSelect = document.getElementById('site-color');
+  const siteUrlInput = document.getElementById('site-url');
+  const siteDescInput = document.getElementById('site-description');
+  const siteFeaturedCheckbox = document.getElementById('site-featured');
+  const siteHiddenCheckbox = document.getElementById('site-hidden');
+  const resetSiteFormBtn = document.getElementById('reset-site-form-btn');
+  const adminSitesList = document.getElementById('admin-sites-list');
+  const adminSitesCount = document.getElementById('admin-sites-count');
+
+  // アカウントフォーム
+  const accountForm = document.getElementById('account-form');
+  const accountFormTitle = document.getElementById('account-form-title');
+  const accountIdInput = document.getElementById('account-id');
+  const accountNameInput = document.getElementById('account-name');
+  const accountHandleInput = document.getElementById('account-handle');
+  const accountIconSelect = document.getElementById('account-icon');
+  const accountTagInput = document.getElementById('account-tag');
+  const accountUrlInput = document.getElementById('account-url');
+  const accountDescInput = document.getElementById('account-description');
+  const accountHiddenCheckbox = document.getElementById('account-hidden');
+  const resetAccountFormBtn = document.getElementById('reset-account-form-btn');
+  const adminAccountsList = document.getElementById('admin-accounts-list');
+  const adminAccountsCount = document.getElementById('admin-accounts-count');
+
+  // プロフィールフォーム
+  const profileSiteTitleInput = document.getElementById('profile-site-title');
+  const profileEmojiInput = document.getElementById('profile-emoji');
+  const profileNameInput = document.getElementById('profile-name');
+  const profileBadgeInput = document.getElementById('profile-badge');
+  const profileBioInput = document.getElementById('profile-bio');
+  const profileFooterInput = document.getElementById('profile-footer');
+  const saveProfileBtn = document.getElementById('save-profile-btn');
+
+  // お問い合わせフォーム
+  const contactTitleInput = document.getElementById('contact-title');
+  const contactDescInput = document.getElementById('contact-description');
+  const contactBtnLabelInput = document.getElementById('contact-btn-label');
+  const contactBtnUrlInput = document.getElementById('contact-btn-url');
+  const contactNoteInput = document.getElementById('contact-note');
+  const saveContactBtn = document.getElementById('save-contact-btn');
+
+  // --- ユーティリティ ---
+  const ICON_LABELS = {
+    x: 'X (Twitter)',
+    youtube: 'YouTube',
+    twitch: 'Twitch',
+    discord: 'Discord',
+    note: 'note',
+    github: 'GitHub',
+    marshmallow: 'マシュマロ',
+    steam: 'Steam',
+    web: 'Web'
+  };
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function isActiveUrl(url) {
+    return typeof url === 'string' && url.trim() !== '' && url.trim() !== '#';
+  }
+
+  let toastTimer = null;
+  function showToast(message) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add('visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('visible'), 2600);
+  }
+
+  // LocalStorage 保存＆一覧再描画
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
+    } catch (e) {
+      console.warn('LocalStorage quota error', e);
+      alert('ブラウザの保存容量上限を超えました。「📥 ネット公開用 data.js を保存」から出力してください。');
+    }
+    renderSitesList();
+    renderAccountsList();
+  }
+
+  // --- 1. サイト一覧描画＆CRUD ---
+  function renderSitesList() {
+    adminSitesList.innerHTML = '';
+    const sites = currentData.sites || [];
+    if (adminSitesCount) adminSitesCount.textContent = `${sites.length}件`;
+
+    if (sites.length === 0) {
+      adminSitesList.innerHTML = '<div class="admin-empty">登録されたサイトはありません。</div>';
+      return;
+    }
+
+    sites.forEach((site, idx) => {
+      const isFirst = idx === 0;
+      const isLast = idx === sites.length - 1;
+      const active = isActiveUrl(site.url);
+
+      const item = document.createElement('div');
+      item.className = `admin-list-item ${site.hidden ? 'is-hidden-item' : ''}`;
+      item.innerHTML = `
+        <div class="admin-item-left">
+          <div class="admin-move-btns">
+            <button type="button" class="btn-icon" ${isFirst ? 'disabled' : ''} onclick="window.moveSiteUp(${idx})" title="上へ移動">▲</button>
+            <button type="button" class="btn-icon" ${isLast ? 'disabled' : ''} onclick="window.moveSiteDown(${idx})" title="下へ移動">▼</button>
+          </div>
+          <div class="admin-item-emoji">${escapeHtml(site.icon || '🌐')}</div>
+          <div class="admin-item-info">
+            <div class="admin-item-title-row">
+              ${site.code ? `<span class="site-code-badge">${escapeHtml(site.code)}</span>` : ''}
+              <strong class="admin-item-title">${escapeHtml(site.title)}</strong>
+              ${site.featured ? '<span class="mini-badge badge-featured">★ メイン</span>' : ''}
+              ${site.hidden ? '<span class="mini-badge badge-hidden">非表示</span>' : ''}
+              ${!active ? '<span class="mini-badge badge-draft">準備中</span>' : ''}
+            </div>
+            <div class="admin-item-meta">${escapeHtml(site.url || 'URL未設定')}</div>
+          </div>
+        </div>
+        <div class="admin-item-actions">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.toggleSiteHidden('${escapeHtml(site.id)}')">${site.hidden ? '表示' : '隠す'}</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.editSite('${escapeHtml(site.id)}')">編集</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="window.deleteSite('${escapeHtml(site.id)}')">削除</button>
+        </div>
+      `;
+      adminSitesList.appendChild(item);
+    });
+  }
+
+  window.moveSiteUp = function (idx) {
+    if (idx <= 0 || idx >= currentData.sites.length) return;
+    const temp = currentData.sites[idx];
+    currentData.sites[idx] = currentData.sites[idx - 1];
+    currentData.sites[idx - 1] = temp;
+    saveData();
+  };
+
+  window.moveSiteDown = function (idx) {
+    if (idx < 0 || idx >= currentData.sites.length - 1) return;
+    const temp = currentData.sites[idx];
+    currentData.sites[idx] = currentData.sites[idx + 1];
+    currentData.sites[idx + 1] = temp;
+    saveData();
+  };
+
+  window.toggleSiteHidden = function (id) {
+    const site = currentData.sites.find(s => s.id === id);
+    if (!site) return;
+    site.hidden = !site.hidden;
+    saveData();
+    showToast(site.hidden ? 'サイトを非表示にしました' : 'サイトを表示に戻しました');
+  };
+
+  window.editSite = function (id) {
+    const site = currentData.sites.find(s => s.id === id);
+    if (!site) return;
+
+    siteFormTitle.textContent = '✏️ 作ったサイトの編集';
+    siteIdInput.value = site.id;
+    siteTitleInput.value = site.title || '';
+    siteCodeInput.value = site.code || '';
+    siteCategoryInput.value = site.category || '';
+    siteIconInput.value = site.icon || '🌐';
+    siteColorSelect.value = site.color || 'blue';
+    siteUrlInput.value = site.url || '';
+    siteDescInput.value = site.description || '';
+    siteFeaturedCheckbox.checked = Boolean(site.featured);
+    siteHiddenCheckbox.checked = Boolean(site.hidden);
+
+    siteFormTitle.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  window.deleteSite = function (id) {
+    const site = currentData.sites.find(s => s.id === id);
+    if (!site) return;
+    if (confirm(`「${site.title}」を削除してもよろしいですか？`)) {
+      currentData.sites = currentData.sites.filter(s => s.id !== id);
+      saveData();
+      if (siteIdInput.value === id) resetSiteForm();
+      showToast('サイトを削除しました');
+    }
+  };
+
+  function resetSiteForm() {
+    siteFormTitle.textContent = '🌐 作ったサイトの新規追加';
+    siteIdInput.value = '';
+    siteForm.reset();
+    siteIconInput.value = '🌐';
+    siteColorSelect.value = 'blue';
+  }
+
+  resetSiteFormBtn.addEventListener('click', resetSiteForm);
+
+  siteForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = siteIdInput.value || 'site-' + Date.now();
+    const newSite = {
+      id: id,
+      code: siteCodeInput.value.trim(),
+      title: siteTitleInput.value.trim(),
+      category: siteCategoryInput.value.trim(),
+      icon: siteIconInput.value.trim() || '🌐',
+      color: siteColorSelect.value || 'blue',
+      url: siteUrlInput.value.trim(),
+      description: siteDescInput.value.trim(),
+      featured: siteFeaturedCheckbox.checked,
+      hidden: siteHiddenCheckbox.checked
+    };
+
+    const existingIdx = currentData.sites.findIndex(s => s.id === id);
+    if (existingIdx >= 0) {
+      currentData.sites[existingIdx] = newSite;
+      showToast('サイト情報を更新しました！');
+    } else {
+      currentData.sites.push(newSite);
+      showToast('新しいサイトを追加しました！');
+    }
+
+    saveData();
+    resetSiteForm();
+  });
+
+  // --- 2. アカウント一覧描画＆CRUD ---
+  function renderAccountsList() {
+    adminAccountsList.innerHTML = '';
+    const accounts = currentData.accounts || [];
+    if (adminAccountsCount) adminAccountsCount.textContent = `${accounts.length}件`;
+
+    if (accounts.length === 0) {
+      adminAccountsList.innerHTML = '<div class="admin-empty">登録されたアカウントはありません。</div>';
+      return;
+    }
+
+    accounts.forEach((acc, idx) => {
+      const isFirst = idx === 0;
+      const isLast = idx === accounts.length - 1;
+      const active = isActiveUrl(acc.url);
+      const iconLabel = ICON_LABELS[acc.icon] || 'Web';
+
+      const item = document.createElement('div');
+      item.className = `admin-list-item ${acc.hidden ? 'is-hidden-item' : ''}`;
+      item.innerHTML = `
+        <div class="admin-item-left">
+          <div class="admin-move-btns">
+            <button type="button" class="btn-icon" ${isFirst ? 'disabled' : ''} onclick="window.moveAccountUp(${idx})" title="上へ移動">▲</button>
+            <button type="button" class="btn-icon" ${isLast ? 'disabled' : ''} onclick="window.moveAccountDown(${idx})" title="下へ移動">▼</button>
+          </div>
+          <div class="admin-item-info">
+            <div class="admin-item-title-row">
+              <span class="site-code-badge">${escapeHtml(iconLabel)}</span>
+              <strong class="admin-item-title">${escapeHtml(acc.name)}</strong>
+              ${acc.hidden ? '<span class="mini-badge badge-hidden">非表示</span>' : ''}
+              ${!active ? '<span class="mini-badge badge-draft">仮枠・準備中</span>' : ''}
+            </div>
+            <div class="admin-item-meta">${escapeHtml(acc.handle || '')} ${acc.url ? ' / ' + escapeHtml(acc.url) : '（URL未設定）'}</div>
+          </div>
+        </div>
+        <div class="admin-item-actions">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.toggleAccountHidden('${escapeHtml(acc.id)}')">${acc.hidden ? '表示' : '隠す'}</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.editAccount('${escapeHtml(acc.id)}')">編集</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="window.deleteAccount('${escapeHtml(acc.id)}')">削除</button>
+        </div>
+      `;
+      adminAccountsList.appendChild(item);
+    });
+  }
+
+  window.moveAccountUp = function (idx) {
+    if (idx <= 0 || idx >= currentData.accounts.length) return;
+    const temp = currentData.accounts[idx];
+    currentData.accounts[idx] = currentData.accounts[idx - 1];
+    currentData.accounts[idx - 1] = temp;
+    saveData();
+  };
+
+  window.moveAccountDown = function (idx) {
+    if (idx < 0 || idx >= currentData.accounts.length - 1) return;
+    const temp = currentData.accounts[idx];
+    currentData.accounts[idx] = currentData.accounts[idx + 1];
+    currentData.accounts[idx + 1] = temp;
+    saveData();
+  };
+
+  window.toggleAccountHidden = function (id) {
+    const acc = currentData.accounts.find(a => a.id === id);
+    if (!acc) return;
+    acc.hidden = !acc.hidden;
+    saveData();
+    showToast(acc.hidden ? 'アカウントを非表示にしました' : 'アカウントを表示に戻しました');
+  };
+
+  window.editAccount = function (id) {
+    const acc = currentData.accounts.find(a => a.id === id);
+    if (!acc) return;
+
+    accountFormTitle.textContent = '✏️ アカウントの編集';
+    accountIdInput.value = acc.id;
+    accountNameInput.value = acc.name || '';
+    accountHandleInput.value = acc.handle || '';
+    accountIconSelect.value = acc.icon || 'web';
+    accountTagInput.value = acc.tag || '';
+    accountUrlInput.value = acc.url || '';
+    accountDescInput.value = acc.description || '';
+    accountHiddenCheckbox.checked = Boolean(acc.hidden);
+
+    accountFormTitle.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  window.deleteAccount = function (id) {
+    const acc = currentData.accounts.find(a => a.id === id);
+    if (!acc) return;
+    if (confirm(`「${acc.name}」を削除してもよろしいですか？`)) {
+      currentData.accounts = currentData.accounts.filter(a => a.id !== id);
+      saveData();
+      if (accountIdInput.value === id) resetAccountForm();
+      showToast('アカウントを削除しました');
+    }
+  };
+
+  function resetAccountForm() {
+    accountFormTitle.textContent = '📱 アカウントの新規追加';
+    accountIdInput.value = '';
+    accountForm.reset();
+    accountIconSelect.value = 'x';
+  }
+
+  resetAccountFormBtn.addEventListener('click', resetAccountForm);
+
+  accountForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const id = accountIdInput.value || 'account-' + Date.now();
+    const newAccount = {
+      id: id,
+      name: accountNameInput.value.trim(),
+      handle: accountHandleInput.value.trim(),
+      icon: accountIconSelect.value || 'web',
+      url: accountUrlInput.value.trim(),
+      description: accountDescInput.value.trim(),
+      tag: accountTagInput.value.trim(),
+      hidden: accountHiddenCheckbox.checked
+    };
+
+    const existingIdx = currentData.accounts.findIndex(a => a.id === id);
+    if (existingIdx >= 0) {
+      currentData.accounts[existingIdx] = newAccount;
+      showToast('アカウント情報を更新しました！');
+    } else {
+      currentData.accounts.push(newAccount);
+      showToast('新しいアカウントを追加しました！');
+    }
+
+    saveData();
+    resetAccountForm();
+  });
+
+  // --- 3. プロフィール編集 ---
+  function initProfileForm() {
+    const p = currentData.profile || {};
+    profileSiteTitleInput.value = p.siteTitle || '';
+    profileEmojiInput.value = p.logoEmoji || '';
+    profileNameInput.value = p.name || '';
+    profileBadgeInput.value = p.badge || '';
+    profileBioInput.value = p.bio || '';
+    profileFooterInput.value = p.footerText || '';
+  }
+
+  saveProfileBtn.addEventListener('click', () => {
+    currentData.profile = {
+      siteTitle: profileSiteTitleInput.value.trim(),
+      logoEmoji: profileEmojiInput.value.trim() || '🍞',
+      name: profileNameInput.value.trim(),
+      badge: profileBadgeInput.value.trim(),
+      bio: profileBioInput.value.trim(),
+      footerText: profileFooterInput.value.trim()
+    };
+    saveData();
+    showToast('プロフィール情報を保存しました！');
+  });
+
+  // --- 4. お問い合わせ編集 ---
+  function initContactForm() {
+    const c = currentData.contact || {};
+    contactTitleInput.value = c.title || '';
+    contactDescInput.value = c.description || '';
+    contactBtnLabelInput.value = c.buttonLabel || '';
+    contactBtnUrlInput.value = c.buttonUrl || '';
+    contactNoteInput.value = c.note || '';
+  }
+
+  saveContactBtn.addEventListener('click', () => {
+    currentData.contact = {
+      title: contactTitleInput.value.trim(),
+      description: contactDescInput.value.trim(),
+      buttonLabel: contactBtnLabelInput.value.trim(),
+      buttonUrl: contactBtnUrlInput.value.trim(),
+      note: contactNoteInput.value.trim()
+    };
+    saveData();
+    showToast('お問い合わせ情報を保存しました！');
+  });
+
+  // --- 5. 🌐 ネット公開用 data.js 保存（BPB3と同じ直接フォルダ保存＋ダウンロード対応） ---
+  exportDataJsBtn.addEventListener('click', async () => {
+    const jsContent = `// 炊きパン’s リンクまとめ (BPB5) データファイル (管理画面より生成)\nconst PORTAL_DATA = ${JSON.stringify(currentData, null, 2)};\n`;
+
+    // 1. Chrome / Edge 向け File System Access API (フォルダ直接書き出し)
+    if ('showDirectoryPicker' in window) {
+      try {
+        alert('プロジェクトのルートフォルダ (BPB5) を選択してください。\n\njs/data.js へ直接上書き保存されます。');
+        const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        const jsDirHandle = await dirHandle.getDirectoryHandle('js', { create: true });
+        const dataJsFileHandle = await jsDirHandle.getFileHandle('data.js', { create: true });
+        const writable = await dataJsFileHandle.createWritable();
+        await writable.write(jsContent);
+        await writable.close();
+
+        alert('✨ プロジェクトフォルダの「js/data.js」への書き出し保存が完了しました！\nあとは GitHub Desktop 等でプッシュすれば公開サイトへ反映されます。');
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          return;
+        }
+        console.warn('DirectoryPicker failed or declined, falling back to download:', err);
+      }
+    }
+
+    // 2. フォールバック: ブラウザダウンロード
+    const blob = new Blob([jsContent], { type: 'text/javascript;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'data.js';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    alert('「data.js」をダウンロードしました！\n\nこのファイルをプロジェクトの「js/data.js」に上書き保存してください。');
+  });
+
+  // --- 6. バックアップ (JSON) エクスポート ---
+  exportJsonBtn.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(currentData, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bpb5-data.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('バックアップJSONを出力しました');
+  });
+
+  // --- 7. データ復元 (JSON / data.js) ---
+  importJsonFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function (event) {
+      try {
+        let content = event.target.result;
+        if (content.includes('const PORTAL_DATA')) {
+          content = content.replace(/^[\s\S]*?const\s+PORTAL_DATA\s*=\s*/, '').replace(/;\s*$/, '');
+        }
+        const imported = JSON.parse(content);
+        if (imported && Array.isArray(imported.sites) && Array.isArray(imported.accounts)) {
+          currentData = {
+            profile: imported.profile || PORTAL_DATA.profile,
+            sites: imported.sites,
+            accounts: imported.accounts,
+            contact: imported.contact || PORTAL_DATA.contact
+          };
+          saveData();
+          initProfileForm();
+          initContactForm();
+          resetSiteForm();
+          resetAccountForm();
+          alert('データの復元・読み込みが完了しました！');
+        } else {
+          alert('無効なデータ形式のファイルです。BPB5の data.js または JSON を選択してください。');
+        }
+      } catch (err) {
+        alert('ファイルの読み込みエラー: ' + err.message);
+      } finally {
+        importJsonFile.value = '';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // --- 8. ローカルデータ リセット ---
+  resetDataBtn.addEventListener('click', () => {
+    if (confirm('ローカルの変更データをクリアして js/data.js の内容に戻しますか？\n（未出力の下書き変更は破棄されます）')) {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+  });
+
+  // --- 9. テーマ切替（ライト / ダークモード） ---
+  function initThemeToggle() {
+    const btn = document.getElementById('theme-toggle-btn');
+    const saved = localStorage.getItem('bpb_theme') || 'light';
+    applyTheme(saved);
+
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const next = isDark ? 'light' : 'dark';
+        applyTheme(next);
+        localStorage.setItem('bpb_theme', next);
+      });
+    }
+  }
+
+  function applyTheme(theme) {
+    if (theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.body.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      document.body.removeAttribute('data-theme');
+    }
+    const btn = document.getElementById('theme-toggle-btn');
+    if (btn) {
+      btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+      btn.title = theme === 'dark' ? 'ライトモードに切替' : 'ダークモードに切替';
+    }
+  }
+
+  // --- 初期化実行 ---
+  initThemeToggle();
+  initProfileForm();
+  initContactForm();
+  renderSitesList();
+  renderAccountsList();
+})();

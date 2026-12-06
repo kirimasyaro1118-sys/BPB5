@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ローカル管理画面 - 炊きパン’s リンクまとめ (BPB5)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=1.1.0">
+  <script>
+    (function() {
+      var saved = localStorage.getItem('bpb_theme');
+      if (saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+</head>
+<body>
+
+  <div class="admin-container">
+    <header class="admin-header">
+      <div>
+        <h1 class="admin-title">⚙️ 作ったサイト・各種アカウント 管理画面</h1>
+        <p class="admin-subtitle">ローカル環境専用。サイトやアカウントの追加・編集・並び替え、およびネット公開用ファイル（data.js）の出力を行えます。</p>
+      </div>
+      <div class="admin-actions">
+        <button id="export-datajs-btn" class="btn btn-export" title="ネット公開時にこのファイルをjs/data.jsに上書きしてください">
+          📥 ネット公開用 data.js を保存
+        </button>
+        <button id="export-json-btn" class="btn btn-secondary" title="バックアップ用JSONデータを出力">
+          💾 バックアップ(JSON)
+        </button>
+        <label class="btn btn-secondary" style="cursor: pointer;" title="保存したJSONまたはdata.jsを復元">
+          📤 データ復元
+          <input type="file" id="import-json-file" accept=".json,.js" style="display: none;">
+        </label>
+        <button id="reset-data-btn" class="btn btn-secondary" style="color: #dc2626;" title="表示がおかしい場合にローカルデータをリセット">
+          🔄 リセット
+        </button>
+        <button id="theme-toggle-btn" class="icon-btn" title="ダークモード/ライトモード切替">🌙</button>
+        <a href="index.html" class="btn btn-secondary">🏠 閲覧サイトに戻る</a>
+      </div>
+    </header>
+
+    <div class="admin-grid">
+
+      <!-- 左カラム：追加・編集フォーム群 -->
+      <div class="admin-column">
+
+        <!-- 1. 作ったサイト 追加・編集フォーム -->
+        <section class="admin-panel">
+          <h2 id="site-form-title" class="admin-panel-title">🌐 作ったサイトの新規追加</h2>
+
+          <form id="site-form">
+            <input type="hidden" id="site-id" value="">
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="site-title">サイト名 <span class="required-mark">*</span></label>
+                <input type="text" id="site-title" class="form-input" placeholder="例: 炊きパン’s BPBビルドまとめ" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="site-code">ナンバリング / コード (任意)</label>
+                <input type="text" id="site-code" class="form-input" placeholder="例: BPB3">
+              </div>
+            </div>
+
+            <div class="form-row-3">
+              <div class="form-group">
+                <label class="form-label" for="site-category">カテゴリ</label>
+                <input type="text" id="site-category" class="form-input" placeholder="例: Wiki・攻略">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="site-icon">アイコン絵文字</label>
+                <input type="text" id="site-icon" class="form-input" placeholder="例: 🍞" value="🌐">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="site-color">カードカラー</label>
+                <select id="site-color" class="form-select">
+                  <option value="amber">アンバー (オレンジ系)</option>
+                  <option value="blue" selected>ブルー (青系)</option>
+                  <option value="purple">パープル (紫系)</option>
+                  <option value="emerald">エメラルド (緑系)</option>
+                  <option value="rose">ローズ (ピンク系)</option>
+                  <option value="slate">スレート (グレー系)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="site-url">サイトURL (空欄の場合は「準備中」表示)</label>
+              <input type="text" id="site-url" class="form-input" placeholder="https://kirimasyaro1118-sys.github.io/BPB3/">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="site-description">説明文</label>
+              <textarea id="site-description" class="form-textarea" placeholder="サイトの特徴や内容を記入してください"></textarea>
+            </div>
+
+            <div class="form-checkbox-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="site-featured">
+                <span>★ メイン（おすすめ）バッジを付ける</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="site-hidden">
+                <span>一時的に非表示にする</span>
+              </label>
+            </div>
+
+            <div class="form-btn-row">
+              <button type="submit" id="save-site-btn" class="btn btn-primary" style="flex: 1;">💾 サイトを保存</button>
+              <button type="button" id="reset-site-form-btn" class="btn btn-secondary">リセット</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 2. 各種アカウント 追加・編集フォーム -->
+        <section class="admin-panel">
+          <h2 id="account-form-title" class="admin-panel-title">📱 アカウントの新規追加</h2>
+
+          <form id="account-form">
+            <input type="hidden" id="account-id" value="">
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="account-name">サービス・アカウント名 <span class="required-mark">*</span></label>
+                <input type="text" id="account-name" class="form-input" placeholder="例: X (Twitter) / YouTube" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="account-handle">ID / ハンドル名</label>
+                <input type="text" id="account-handle" class="form-input" placeholder="例: @takitatenopan">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="account-icon">アイコン種類</label>
+                <select id="account-icon" class="form-select">
+                  <option value="x">X (Twitter)</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="twitch">Twitch</option>
+                  <option value="discord">Discord</option>
+                  <option value="note">note</option>
+                  <option value="github">GitHub</option>
+                  <option value="marshmallow">マシュマロ</option>
+                  <option value="steam">Steam</option>
+                  <option value="web">Web・その他</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="account-tag">タグ (任意)</label>
+                <input type="text" id="account-tag" class="form-input" placeholder="例: メイン・問い合わせ / 配信">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="account-url">アカウントURL (空欄の場合は「仮枠・準備中」表示)</label>
+              <input type="text" id="account-url" class="form-input" placeholder="https://x.com/takitatenopan">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="account-description">説明文</label>
+              <textarea id="account-description" class="form-textarea" placeholder="活動内容や用途などを記入してください"></textarea>
+            </div>
+
+            <div class="form-checkbox-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="account-hidden">
+                <span>一時的に非表示にする</span>
+              </label>
+            </div>
+
+            <div class="form-btn-row">
+              <button type="submit" id="save-account-btn" class="btn btn-primary" style="flex: 1;">💾 アカウントを保存</button>
+              <button type="button" id="reset-account-form-btn" class="btn btn-secondary">リセット</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 3. プロフィール・基本情報編集 -->
+        <section class="admin-panel">
+          <h2 class="admin-panel-title">🍞 プロフィール・基本情報の編集</h2>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="profile-site-title">ヘッダー・ページタイトル</label>
+              <input type="text" id="profile-site-title" class="form-input" placeholder="例: 炊きパン’s リンクまとめ">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profile-emoji">アイコン絵文字</label>
+              <input type="text" id="profile-emoji" class="form-input" placeholder="例: 🍞">
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="profile-name">名前</label>
+              <input type="text" id="profile-name" class="form-input" placeholder="例: 炊きパン">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="profile-badge">肩書きバッジ</label>
+              <input type="text" id="profile-badge" class="form-input" placeholder="例: Backpack Battles プレイヤー / サイト制作">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="profile-bio">自己紹介・紹介文</label>
+            <textarea id="profile-bio" class="form-textarea" style="min-height: 100px;" placeholder="トップのプロフィール欄に表示する文章"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="profile-footer">フッター文言</label>
+            <input type="text" id="profile-footer" class="form-input" placeholder="例: © 炊きパン - 作ったサイト・各種アカウント">
+          </div>
+
+          <button type="button" id="save-profile-btn" class="btn btn-primary" style="width: 100%;">💾 プロフィールを保存</button>
+        </section>
+
+        <!-- 4. お問い合わせ編集 -->
+        <section class="admin-panel">
+          <h2 class="admin-panel-title">✉️ お問い合わせセクションの編集</h2>
+
+          <div class="form-group">
+            <label class="form-label" for="contact-title">見出し</label>
+            <input type="text" id="contact-title" class="form-input" placeholder="例: お問い合わせ">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="contact-description">案内文</label>
+            <textarea id="contact-description" class="form-textarea" style="min-height: 95px;" placeholder="お問い合わせ方法の説明"></textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="contact-btn-label">ボタン文字</label>
+              <input type="text" id="contact-btn-label" class="form-input" placeholder="例: X（@takitatenopan）を開く">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact-btn-url">ボタンリンク先URL</label>
+              <input type="text" id="contact-btn-url" class="form-input" placeholder="https://x.com/takitatenopan">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="contact-note">補足・注記 (任意)</label>
+            <input type="text" id="contact-note" class="form-input" placeholder="例: ※ 適当なツイートへのリプライでご連絡ください。">
+          </div>
+
+          <button type="button" id="save-contact-btn" class="btn btn-primary" style="width: 100%;">💾 お問い合わせを保存</button>
+        </section>
+
+      </div>
+
+      <!-- 右カラム：登録済み一覧（並び替え・編集・削除） -->
+      <div class="admin-column">
+
+        <section class="admin-panel">
+          <div class="admin-list-header">
+            <h2 class="admin-panel-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">🌐 登録済みサイト一覧</h2>
+            <span class="section-count" id="admin-sites-count">0件</span>
+          </div>
+          <p class="admin-list-hint">▲/▼ で表示順を入れ替えられます。編集後に「📥 ネット公開用 data.js を保存」で書き出してください。</p>
+          <div id="admin-sites-list" class="admin-item-list">
+            <!-- JavaScriptで動的生成 -->
+          </div>
+        </section>
+
+        <section class="admin-panel">
+          <div class="admin-list-header">
+            <h2 class="admin-panel-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">📱 登録済みアカウント一覧</h2>
+            <span class="section-count" id="admin-accounts-count">0件</span>
+          </div>
+          <p class="admin-list-hint">URLが空の項目は閲覧画面で「仮枠・準備中」として表示されます。</p>
+          <div id="admin-accounts-list" class="admin-item-list">
+            <!-- JavaScriptで動的生成 -->
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js?v=1.1.0"></script>
+  <script src="js/admin.js?v=1.1.0"></script>
+</body>
+</html>
