@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ローカル管理画面 - 炊きパン’s リンクまとめ (BPB5)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=1.3.0">
   <script>
-    (function() {
+    (function () {
       var saved = localStorage.getItem('bpb5_theme');
       if (saved !== 'light') {
         document.documentElement.setAttribute('data-theme', 'dark');
@@ -17,6 +20,7 @@
     })();
   </script>
 </head>
+
 <body>
 
   <div class="admin-container">
@@ -87,7 +91,8 @@
 
             <div class="form-group">
               <label class="form-label" for="site-url">サイトURL (空欄の場合は「準備中」表示)</label>
-              <input type="text" id="site-url" class="form-input" placeholder="https://kirimasyaro1118-sys.github.io/BPB3/">
+              <input type="text" id="site-url" class="form-input"
+                placeholder="https://kirimasyaro1118-sys.github.io/BPB3/">
             </div>
 
             <div class="form-group">
@@ -198,7 +203,8 @@
 
           <div class="form-group">
             <label class="form-label" for="profile-bio">自己紹介・紹介文</label>
-            <textarea id="profile-bio" class="form-textarea" style="min-height: 100px;" placeholder="トップのプロフィール欄に表示する文章"></textarea>
+            <textarea id="profile-bio" class="form-textarea" style="min-height: 100px;"
+              placeholder="トップのプロフィール欄に表示する文章"></textarea>
           </div>
 
           <div class="form-group">
@@ -216,7 +222,8 @@
 
         <section class="admin-panel">
           <div class="admin-list-header">
-            <h2 class="admin-panel-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">🌐 登録済みサイト一覧</h2>
+            <h2 class="admin-panel-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">🌐 登録済みサイト一覧
+            </h2>
             <span class="section-count" id="admin-sites-count">0件</span>
           </div>
           <p class="admin-list-hint">▲/▼ で表示順を入れ替えられます。編集後に「📥 ネット公開用 data.js を保存」で書き出してください。</p>
@@ -227,7 +234,8 @@
 
         <section class="admin-panel">
           <div class="admin-list-header">
-            <h2 class="admin-panel-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">📱 登録済みアカウント一覧</h2>
+            <h2 class="admin-panel-title" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">📱
+              登録済みアカウント一覧</h2>
             <span class="section-count" id="admin-accounts-count">0件</span>
           </div>
           <p class="admin-list-hint">URLが空の項目は閲覧画面で「仮枠・準備中」として表示されます。</p>
@@ -244,7 +252,8 @@
   <!-- トースト通知 -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=1.4.0"></script>
-  <script src="js/admin.js?v=1.3.0"></script>
+  <script src="js/data.js?v=1.5.0"></script>
+  <script src="js/admin.js?v=1.5.0"></script>
 </body>
+
 </html>

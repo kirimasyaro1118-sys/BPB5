@@ -8,22 +8,53 @@
     return;
   }
 
-  // ローカル管理画面(admin.html)で編集された下書きデータがあれば優先読み込み
+  // ローカル管理画面(admin.html)で編集された下書きデータがあれば読み込みつつ、js/data.jsの更新分を自動同期
+  const STORAGE_KEY = 'bpb5_custom_data';
+  const SNAPSHOT_KEY = 'bpb5_datajs_snapshot';
+  const currentDataJsSnapshot = JSON.stringify(PORTAL_DATA);
   let currentData = PORTAL_DATA;
-  const savedData = localStorage.getItem('bpb5_custom_data');
+
+  const savedData = localStorage.getItem(STORAGE_KEY);
+  const savedSnapshot = localStorage.getItem(SNAPSHOT_KEY);
+
   if (savedData) {
     try {
       const parsed = JSON.parse(savedData);
       if (parsed && typeof parsed === 'object') {
-        currentData = {
-          profile: parsed.profile || PORTAL_DATA.profile,
-          sites: Array.isArray(parsed.sites) ? parsed.sites : PORTAL_DATA.sites,
-          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts
-        };
+        if (savedSnapshot && savedData === savedSnapshot && savedSnapshot !== currentDataJsSnapshot) {
+          currentData = JSON.parse(currentDataJsSnapshot);
+          localStorage.setItem(STORAGE_KEY, currentDataJsSnapshot);
+          localStorage.setItem(SNAPSHOT_KEY, currentDataJsSnapshot);
+        } else {
+          currentData = {
+            profile: parsed.profile || PORTAL_DATA.profile,
+            sites: Array.isArray(parsed.sites) ? parsed.sites : PORTAL_DATA.sites,
+            accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts
+          };
+
+          if (savedSnapshot !== currentDataJsSnapshot) {
+            const existingSiteIds = new Set(currentData.sites.map(s => s.id));
+            (PORTAL_DATA.sites || []).forEach(site => {
+              if (!existingSiteIds.has(site.id)) {
+                currentData.sites.push(JSON.parse(JSON.stringify(site)));
+              }
+            });
+            const existingAccIds = new Set(currentData.accounts.map(a => a.id));
+            (PORTAL_DATA.accounts || []).forEach(acc => {
+              if (!existingAccIds.has(acc.id)) {
+                currentData.accounts.push(JSON.parse(JSON.stringify(acc)));
+              }
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
+            localStorage.setItem(SNAPSHOT_KEY, currentDataJsSnapshot);
+          }
+        }
       }
     } catch (e) {
       console.warn('Failed to parse bpb5_custom_data, fallback to PORTAL_DATA', e);
     }
+  } else {
+    localStorage.setItem(SNAPSHOT_KEY, currentDataJsSnapshot);
   }
 
   // --- SNS・各種ブランドSVGアイコン ---

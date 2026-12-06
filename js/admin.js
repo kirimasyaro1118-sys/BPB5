@@ -5,24 +5,64 @@
 
 (function () {
   const STORAGE_KEY = 'bpb5_custom_data';
+  const SNAPSHOT_KEY = 'bpb5_datajs_snapshot';
 
-  let currentData = JSON.parse(JSON.stringify(PORTAL_DATA));
+  const currentDataJsSnapshot = JSON.stringify(PORTAL_DATA);
+  let currentData = JSON.parse(currentDataJsSnapshot);
+  let syncedNewItemsCount = 0;
 
-  // LocalStorage の下書きデータがあれば読み込み
+  // LocalStorage の下書きデータ読み込み＆js/data.js更新分の自動同期マージ
   const savedData = localStorage.getItem(STORAGE_KEY);
+  const savedSnapshot = localStorage.getItem(SNAPSHOT_KEY);
+
   if (savedData) {
     try {
       const parsed = JSON.parse(savedData);
       if (parsed && typeof parsed === 'object') {
-        currentData = {
-          profile: parsed.profile || PORTAL_DATA.profile,
-          sites: Array.isArray(parsed.sites) ? parsed.sites : PORTAL_DATA.sites,
-          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts
-        };
+        const localSites = Array.isArray(parsed.sites) ? parsed.sites : [];
+        const localAccounts = Array.isArray(parsed.accounts) ? parsed.accounts : [];
+
+        // 直前に保存されていたスナップショットとローカル下書きが完全一致（未保存の編集なし）なら最新の data.js をそのまま採用
+        if (savedSnapshot && savedData === savedSnapshot && savedSnapshot !== currentDataJsSnapshot) {
+          currentData = JSON.parse(currentDataJsSnapshot);
+          localStorage.setItem(STORAGE_KEY, currentDataJsSnapshot);
+          localStorage.setItem(SNAPSHOT_KEY, currentDataJsSnapshot);
+          syncedNewItemsCount = -1; // 全体同期フラグ
+        } else {
+          currentData = {
+            profile: parsed.profile || PORTAL_DATA.profile,
+            sites: localSites,
+            accounts: localAccounts
+          };
+
+          // js/data.js が外部で更新された場合、未登録の新規サイト・新規アカウントを自動マージ（既存編集は保持）
+          if (savedSnapshot !== currentDataJsSnapshot) {
+            const existingSiteIds = new Set(currentData.sites.map(s => s.id));
+            (PORTAL_DATA.sites || []).forEach(site => {
+              if (!existingSiteIds.has(site.id)) {
+                currentData.sites.push(JSON.parse(JSON.stringify(site)));
+                syncedNewItemsCount++;
+              }
+            });
+
+            const existingAccIds = new Set(currentData.accounts.map(a => a.id));
+            (PORTAL_DATA.accounts || []).forEach(acc => {
+              if (!existingAccIds.has(acc.id)) {
+                currentData.accounts.push(JSON.parse(JSON.stringify(acc)));
+                syncedNewItemsCount++;
+              }
+            });
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
+            localStorage.setItem(SNAPSHOT_KEY, currentDataJsSnapshot);
+          }
+        }
       }
     } catch (e) {
       console.error('Failed to parse bpb5_custom_data', e);
     }
+  } else {
+    localStorage.setItem(SNAPSHOT_KEY, currentDataJsSnapshot);
   }
 
   // --- DOM参照 ---
@@ -549,6 +589,9 @@
         });
         if (res.ok) {
           const result = await res.json();
+          const savedJson = JSON.stringify(currentData);
+          localStorage.setItem(STORAGE_KEY, savedJson);
+          localStorage.setItem(SNAPSHOT_KEY, savedJson);
           flashExportSuccess();
           showToast(`✨ js/data.js をワンボタン保存しました！（${result.savedAt || ''}）`);
           return;
@@ -572,6 +615,9 @@
         }
 
         await writeDataJsToDirHandle(dirHandle, jsContent);
+        const savedJson = JSON.stringify(currentData);
+        localStorage.setItem(STORAGE_KEY, savedJson);
+        localStorage.setItem(SNAPSHOT_KEY, savedJson);
         flashExportSuccess();
         showToast('✨ js/data.js に直接上書き保存しました！');
         return;
@@ -670,6 +716,7 @@
   resetDataBtn.addEventListener('click', () => {
     if (confirm('ローカルの変更データをクリアして js/data.js の内容に戻しますか？\n（未出力の下書き変更は破棄されます）')) {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SNAPSHOT_KEY);
       location.reload();
     }
   });
@@ -711,4 +758,10 @@
   initProfileForm();
   renderSitesList();
   renderAccountsList();
+
+  if (syncedNewItemsCount === -1) {
+    showToast('🔄 js/data.js の最新内容に自動同期しました');
+  } else if (syncedNewItemsCount > 0) {
+    showToast(`🔄 js/data.js から新規項目 ${syncedNewItemsCount} 件を自動同期しました`);
+  }
 })();
