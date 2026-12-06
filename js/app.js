@@ -263,9 +263,90 @@
     });
   }
 
+  // --- 🌟 世界累計来訪者カウンター機能 (BPB4共通: 二重API＋ローカルフォールバック対応) ---
+  async function initGlobalCounter() {
+    const BASE_COUNT = 1;
+    const STORAGE_KEY = 'bpb5_visit_counter';
+
+    // キャッシュがあれば即座に表示（チラつき防止）
+    const cached = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+    if (cached >= BASE_COUNT) {
+      updateGlobalCounterUI(cached);
+    }
+
+    // 1. メインAPI: CountAPI (Cloudflare高速キャッシュ・高安定)
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const response = await fetch('https://countapi.mileshilliard.com/api/v1/hit/katad-bpb5-portal-visits', {
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (response.ok) {
+        const data = await response.json();
+        const count = typeof data.value === 'number' ? data.value : data.count;
+        if (typeof count === 'number' && count > 0) {
+          const finalCount = Math.max(BASE_COUNT, count);
+          localStorage.setItem(STORAGE_KEY, finalCount.toString());
+          updateGlobalCounterUI(finalCount);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn('Primary counter API failed, trying secondary...', e);
+    }
+
+    // 2. サブAPI: Abacus Counter API (タイムアウト短縮対応)
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2000);
+      const response = await fetch('https://abacus.jasoncameron.dev/hit/katad-bpb5-portal/pageviews', {
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (response.ok) {
+        const data = await response.json();
+        const count = data.value || data.count;
+        if (typeof count === 'number' && count > 0) {
+          const finalCount = Math.max(BASE_COUNT, count);
+          localStorage.setItem(STORAGE_KEY, finalCount.toString());
+          updateGlobalCounterUI(finalCount);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn('Secondary counter API failed, fallback to local counter...', e);
+    }
+
+    // 3. ローカルフォールバック（オフライン・通信ブロック時）
+    let localCount = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+    localCount = Math.max(BASE_COUNT, localCount) + 1;
+    localStorage.setItem(STORAGE_KEY, localCount.toString());
+    updateGlobalCounterUI(localCount);
+  }
+
+  function updateGlobalCounterUI(value) {
+    const el = document.getElementById('global-counter-value');
+    if (!el) return;
+
+    if (typeof value === 'number') {
+      const formatted = value.toLocaleString();
+      const html = formatted.split('').map(char => {
+        if (char === ',') {
+          return '<span class="counter-comma">,</span>';
+        }
+        return `<span class="counter-digit">${char}</span>`;
+      }).join('');
+      el.innerHTML = html;
+    } else {
+      el.innerHTML = `<span class="counter-digit offline-dash">${escapeHtml(value)}</span>`;
+    }
+  }
+
   // --- 初期化 ---
   initThemeToggle();
   initShareButton();
+  initGlobalCounter();
   renderProfile();
   renderSites();
   renderAccounts();

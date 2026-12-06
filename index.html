@@ -11,7 +11,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1.4.0">
+  <link rel="stylesheet" href="css/style.css?v=1.5.0">
   <script>
     (function () {
       var saved = localStorage.getItem('bpb5_theme');
@@ -39,6 +39,13 @@
       </nav>
 
       <div class="header-actions">
+        <!-- 🌟 来訪者カウンターバッジ -->
+        <div class="global-counter-badge" id="global-counter" title="総来訪者数">
+          <span class="counter-label">👀 Total Visits:</span>
+          <div class="global-counter-value" id="global-counter-value">
+            <span class="counter-digit offline-dash">ー</span>
+          </div>
+        </div>
         <button id="share-btn" class="icon-btn" title="このページのURLをコピー" aria-label="URLをコピー">
           🔗
         </button>
@@ -119,7 +126,7 @@
 
   <!-- データファイル・アプリ処理 -->
   <script src="js/data.js?v=1.6.0"></script>
-  <script src="js/app.js?v=1.5.0"></script>
+  <script src="js/app.js?v=1.6.0"></script>
 </body>
 
 </html>
