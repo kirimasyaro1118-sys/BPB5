@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>炊きパン’s リンクまとめ - 作ったサイト・各種アカウント</title>
+  <meta name="description" content="炊きパンが制作したバックパックバトルズ（Backpack Battles）関連サイトおよび各種SNSアカウント・お問い合わせ窓口のまとめページです。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+  <script>
+    (function() {
+      var saved = localStorage.getItem('bpb_theme');
+      if (saved === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- ヘッダー -->
+  <header class="site-header">
+    <div class="header-container">
+      <a href="#top" class="brand-logo" id="brand-logo">
+        <div class="logo-icon" id="header-logo-icon">🍞</div>
+        <span id="header-site-title">炊きパン’s リンクまとめ</span>
+      </a>
+
+      <nav class="header-nav" aria-label="ページ内ナビゲーション">
+        <a href="#sites-section" class="header-nav-link">🌐 作ったサイト</a>
+        <a href="#accounts-section" class="header-nav-link">📱 各種アカウント</a>
+        <a href="#contact-section" class="header-nav-link">✉️ お問い合わせ</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="share-btn" class="icon-btn" title="このページのURLをコピー" aria-label="URLをコピー">
+          🔗
+        </button>
+        <button id="theme-toggle-btn" class="icon-btn" title="ダークモード/ライトモード切替" aria-label="テーマ切替">
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="main-container" id="top">
+
+    <!-- プロフィールヒーローセクション -->
+    <section class="hero-card" id="hero-section">
+      <!-- JavaScriptで描画 -->
+    </section>
+
+    <!-- 作ったサイト一覧セクション -->
+    <section class="content-section" id="sites-section">
+      <div class="section-header">
+        <div class="section-title-group">
+          <span class="section-icon">🌐</span>
+          <div>
+            <h2 class="section-title">作ったサイト</h2>
+            <p class="section-subtitle">バックパックバトルズ（BPB）関連で制作・公開しているWebサイト一覧</p>
+          </div>
+        </div>
+        <span class="section-count" id="sites-count"></span>
+      </div>
+
+      <div class="sites-grid" id="sites-grid">
+        <!-- JavaScriptで描画 -->
+      </div>
+    </section>
+
+    <!-- 各種アカウント一覧セクション -->
+    <section class="content-section" id="accounts-section">
+      <div class="section-header">
+        <div class="section-title-group">
+          <span class="section-icon">📱</span>
+          <div>
+            <h2 class="section-title">各種アカウント</h2>
+            <p class="section-subtitle">SNS・配信・活動アカウント一覧</p>
+          </div>
+        </div>
+        <span class="section-count" id="accounts-count"></span>
+      </div>
+
+      <div class="accounts-grid" id="accounts-grid">
+        <!-- JavaScriptで描画 -->
+      </div>
+    </section>
+
+    <!-- お問い合わせセクション -->
+    <section class="content-section" id="contact-section">
+      <div class="contact-card" id="contact-card">
+        <!-- JavaScriptで描画 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- フッター -->
+  <footer class="site-footer">
+    <div class="footer-container">
+      <p id="footer-text">&copy; 炊きパン - 作ったサイト・各種アカウント</p>
+    </div>
+  </footer>
+
+  <!-- トースト通知（URLコピー完了等） -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- データファイル・アプリ処理 -->
+  <script src="js/data.js?v=1.0.0"></script>
+  <script src="js/app.js?v=1.0.0"></script>
+</body>
+</html>
