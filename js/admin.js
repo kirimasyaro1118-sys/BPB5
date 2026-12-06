@@ -29,6 +29,8 @@
   // --- DOM参照 ---
   // ヘッダー操作
   const exportDataJsBtn = document.getElementById('export-datajs-btn');
+  const changeDirBtn = document.getElementById('change-dir-btn');
+  const saveModeBadge = document.getElementById('save-mode-badge');
   const exportJsonBtn = document.getElementById('export-json-btn');
   const importJsonFile = document.getElementById('import-json-file');
   const resetDataBtn = document.getElementById('reset-data-btn');
@@ -449,32 +451,198 @@
     showToast('お問い合わせ情報を保存しました！');
   });
 
-  // --- 5. 🌐 ネット公開用 data.js 保存（BPB3と同じ直接フォルダ保存＋ダウンロード対応） ---
-  exportDataJsBtn.addEventListener('click', async () => {
+  // --- 5. 🌐 ネット公開用 data.js ワンボタン保存（ローカルサーバー直接保存 + IndexedDBフォルダ記憶 + ダウンロード） ---
+  const IDB_NAME = 'bpb5_admin_db';
+  const IDB_STORE = 'handles';
+  const IDB_DIR_KEY = 'projectDir';
+
+  let isLocalServerAvailable = false;
+  let cachedDirHandle = null;
+
+  function openHandleDb() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveDirHandleToDb(handle) {
+    try {
+      const db = await openHandleDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(handle, IDB_DIR_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (e) {
+      console.warn('Could not save directory handle to IndexedDB:', e);
+    }
+  }
+
+  async function loadDirHandleFromDb() {
+    try {
+      const db = await openHandleDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(IDB_DIR_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function updateSaveModeUI() {
+    if (!saveModeBadge) return;
+    if (isLocalServerAvailable) {
+      saveModeBadge.className = 'save-mode-badge is-connected';
+      saveModeBadge.textContent = '🟢 ワンボタン直接保存（ローカルサーバー接続中）';
+      if (changeDirBtn) changeDirBtn.style.display = 'none';
+    } else if (cachedDirHandle) {
+      saveModeBadge.className = 'save-mode-badge is-remembered';
+      saveModeBadge.textContent = `🟡 フォルダ記憶済み（${cachedDirHandle.name}）`;
+      if (changeDirBtn) changeDirBtn.style.display = 'inline-flex';
+    } else if ('showDirectoryPicker' in window) {
+      saveModeBadge.className = 'save-mode-badge is-manual';
+      saveModeBadge.textContent = '⚪ 初回のみフォルダ選択（次回から自動記憶）';
+      if (changeDirBtn) changeDirBtn.style.display = 'none';
+    } else {
+      saveModeBadge.className = 'save-mode-badge is-manual';
+      saveModeBadge.textContent = '⚪ ダウンロード保存モード';
+      if (changeDirBtn) changeDirBtn.style.display = 'none';
+    }
+  }
+
+  async function initSaveMode() {
+    // 1. ローカル管理サーバー（管理画面を開く.bat）との接続確認
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      try {
+        const res = await fetch('/api/ping', { cache: 'no-store' });
+        if (res.ok) {
+          const info = await res.json();
+          if (info && info.app === 'bpb5-admin') {
+            isLocalServerAvailable = true;
+            updateSaveModeUI();
+            return;
+          }
+        }
+      } catch (e) {
+        // ローカルサーバー未起動時は次へ
+      }
+    }
+
+    // 2. IndexedDBに前回選択したフォルダハンドルがあれば復元
+    if ('showDirectoryPicker' in window) {
+      cachedDirHandle = await loadDirHandleFromDb();
+    }
+    updateSaveModeUI();
+  }
+
+  async function writeDataJsToDirHandle(dirHandle, jsContent) {
+    let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') {
+      perm = await dirHandle.requestPermission({ mode: 'readwrite' });
+    }
+    if (perm !== 'granted') {
+      throw new Error('PERMISSION_DENIED');
+    }
+
+    const jsDirHandle = await dirHandle.getDirectoryHandle('js', { create: true });
+    const dataJsFileHandle = await jsDirHandle.getFileHandle('data.js', { create: true });
+    const writable = await dataJsFileHandle.createWritable();
+    await writable.write(jsContent);
+    await writable.close();
+  }
+
+  function flashExportSuccess() {
+    const originalText = exportDataJsBtn.textContent;
+    exportDataJsBtn.textContent = '✅ js/data.js を保存しました！';
+    exportDataJsBtn.disabled = true;
+    setTimeout(() => {
+      exportDataJsBtn.textContent = originalText;
+      exportDataJsBtn.disabled = false;
+    }, 1800);
+  }
+
+  async function executeSaveDataJs(forcePickDirectory) {
     const jsContent = `// 炊きパン’s リンクまとめ (BPB5) データファイル (管理画面より生成)\nconst PORTAL_DATA = ${JSON.stringify(currentData, null, 2)};\n`;
 
-    // 1. Chrome / Edge 向け File System Access API (フォルダ直接書き出し)
+    // 1. ローカル管理サーバー経由：完全ワンボタン直接上書き保存（ダイアログゼロ）
+    if (isLocalServerAvailable && !forcePickDirectory) {
+      try {
+        const res = await fetch('/api/save-datajs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+          body: jsContent
+        });
+        if (res.ok) {
+          const result = await res.json();
+          flashExportSuccess();
+          showToast(`✨ js/data.js をワンボタン保存しました！（${result.savedAt || ''}）`);
+          return;
+        }
+      } catch (err) {
+        console.warn('Local server save failed, falling back:', err);
+        isLocalServerAvailable = false;
+        updateSaveModeUI();
+      }
+    }
+
+    // 2. Chrome / Edge File System Access API + IndexedDB フォルダ記憶
     if ('showDirectoryPicker' in window) {
       try {
-        alert('プロジェクトのルートフォルダ (BPB5) を選択してください。\n\njs/data.js へ直接上書き保存されます。');
-        const dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        const jsDirHandle = await dirHandle.getDirectoryHandle('js', { create: true });
-        const dataJsFileHandle = await jsDirHandle.getFileHandle('data.js', { create: true });
-        const writable = await dataJsFileHandle.createWritable();
-        await writable.write(jsContent);
-        await writable.close();
+        let dirHandle = forcePickDirectory ? null : cachedDirHandle;
+        if (!dirHandle) {
+          dirHandle = await window.showDirectoryPicker({ id: 'bpb5-root', mode: 'readwrite' });
+          cachedDirHandle = dirHandle;
+          await saveDirHandleToDb(dirHandle);
+          updateSaveModeUI();
+        }
 
-        alert('✨ プロジェクトフォルダの「js/data.js」への書き出し保存が完了しました！\nあとは GitHub Desktop 等でプッシュすれば公開サイトへ反映されます。');
+        await writeDataJsToDirHandle(dirHandle, jsContent);
+        flashExportSuccess();
+        showToast('✨ js/data.js に直接上書き保存しました！');
         return;
       } catch (err) {
-        if (err.name === 'AbortError') {
+        if (err && err.name === 'AbortError') {
           return;
+        }
+        // 記憶していたフォルダが無効になっていた場合は再選択を試行
+        if (cachedDirHandle && !forcePickDirectory) {
+          cachedDirHandle = null;
+          updateSaveModeUI();
+          try {
+            const picked = await window.showDirectoryPicker({ id: 'bpb5-root', mode: 'readwrite' });
+            cachedDirHandle = picked;
+            await saveDirHandleToDb(picked);
+            updateSaveModeUI();
+            await writeDataJsToDirHandle(picked, jsContent);
+            flashExportSuccess();
+            showToast('✨ js/data.js に直接上書き保存しました！');
+            return;
+          } catch (retryErr) {
+            if (retryErr && retryErr.name === 'AbortError') return;
+            console.warn('Retry directory picker failed:', retryErr);
+          }
         }
         console.warn('DirectoryPicker failed or declined, falling back to download:', err);
       }
     }
 
-    // 2. フォールバック: ブラウザダウンロード
+    // 3. フォールバック: ブラウザダウンロード
     const blob = new Blob([jsContent], { type: 'text/javascript;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -482,8 +650,14 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    alert('「data.js」をダウンロードしました！\n\nこのファイルをプロジェクトの「js/data.js」に上書き保存してください。');
-  });
+    showToast('📥 data.js をダウンロードしました（js/data.js へ上書きしてください）');
+  }
+
+  exportDataJsBtn.addEventListener('click', () => executeSaveDataJs(false));
+
+  if (changeDirBtn) {
+    changeDirBtn.addEventListener('click', () => executeSaveDataJs(true));
+  }
 
   // --- 6. バックアップ (JSON) エクスポート ---
   exportJsonBtn.addEventListener('click', () => {
@@ -576,6 +750,7 @@
 
   // --- 初期化実行 ---
   initThemeToggle();
+  initSaveMode();
   initProfileForm();
   initContactForm();
   renderSitesList();

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1.1.0">
+  <link rel="stylesheet" href="css/style.css?v=1.2.0">
   <script>
     (function() {
       var saved = localStorage.getItem('bpb_theme');
@@ -22,12 +22,18 @@
   <div class="admin-container">
     <header class="admin-header">
       <div>
-        <h1 class="admin-title">⚙️ 作ったサイト・各種アカウント 管理画面</h1>
-        <p class="admin-subtitle">ローカル環境専用。サイトやアカウントの追加・編集・並び替え、およびネット公開用ファイル（data.js）の出力を行えます。</p>
+        <div class="admin-title-row">
+          <h1 class="admin-title">⚙️ 作ったサイト・各種アカウント 管理画面</h1>
+          <span id="save-mode-badge" class="save-mode-badge is-checking">⏳ 保存モード確認中...</span>
+        </div>
+        <p class="admin-subtitle">ローカル環境専用。サイトやアカウントの追加・編集・並び替え、およびネット公開用ファイル（js/data.js）のワンボタン保存を行えます。</p>
       </div>
       <div class="admin-actions">
-        <button id="export-datajs-btn" class="btn btn-export" title="ネット公開時にこのファイルをjs/data.jsに上書きしてください">
-          📥 ネット公開用 data.js を保存
+        <button id="export-datajs-btn" class="btn btn-export" title="ワンボタンで js/data.js に上書き保存します">
+          📥 data.js をワンボタン保存
+        </button>
+        <button id="change-dir-btn" class="btn btn-secondary" style="display: none;" title="記憶している保存先フォルダを変更">
+          📁 保存先変更
         </button>
         <button id="export-json-btn" class="btn btn-secondary" title="バックアップ用JSONデータを出力">
           💾 バックアップ(JSON)
@@ -287,7 +293,7 @@
   <!-- トースト通知 -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=1.1.0"></script>
-  <script src="js/admin.js?v=1.1.0"></script>
+  <script src="js/data.js?v=1.2.0"></script>
+  <script src="js/admin.js?v=1.2.0"></script>
 </body>
 </html>
