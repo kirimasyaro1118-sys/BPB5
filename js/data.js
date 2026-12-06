@@ -48,6 +48,16 @@ const PORTAL_DATA = {
       "description": "初めて作ったBPB関連サイト。気軽に回せるBPB10円ガチャです。",
       "featured": false,
       "hidden": false
+    },
+    {
+      "id": "taipazizi",
+      "title": "タイパ時事",
+      "icon": "📺",
+      "color": "rose",
+      "url": "https://kirimasyaro1118-sys.github.io/taipazizi/",
+      "description": "テレ東BIZの短い動画のみをまとめたリスト。毎日更新。",
+      "featured": false,
+      "hidden": false
     }
   ],
   "accounts": [
