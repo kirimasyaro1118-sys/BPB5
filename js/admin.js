@@ -17,8 +17,7 @@
         currentData = {
           profile: parsed.profile || PORTAL_DATA.profile,
           sites: Array.isArray(parsed.sites) ? parsed.sites : PORTAL_DATA.sites,
-          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts,
-          contact: parsed.contact || PORTAL_DATA.contact
+          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts
         };
       }
     } catch (e) {
@@ -40,8 +39,6 @@
   const siteFormTitle = document.getElementById('site-form-title');
   const siteIdInput = document.getElementById('site-id');
   const siteTitleInput = document.getElementById('site-title');
-  const siteCodeInput = document.getElementById('site-code');
-  const siteCategoryInput = document.getElementById('site-category');
   const siteIconInput = document.getElementById('site-icon');
   const siteColorSelect = document.getElementById('site-color');
   const siteUrlInput = document.getElementById('site-url');
@@ -57,7 +54,6 @@
   const accountFormTitle = document.getElementById('account-form-title');
   const accountIdInput = document.getElementById('account-id');
   const accountNameInput = document.getElementById('account-name');
-  const accountHandleInput = document.getElementById('account-handle');
   const accountIconSelect = document.getElementById('account-icon');
   const accountTagInput = document.getElementById('account-tag');
   const accountUrlInput = document.getElementById('account-url');
@@ -75,14 +71,6 @@
   const profileBioInput = document.getElementById('profile-bio');
   const profileFooterInput = document.getElementById('profile-footer');
   const saveProfileBtn = document.getElementById('save-profile-btn');
-
-  // お問い合わせフォーム
-  const contactTitleInput = document.getElementById('contact-title');
-  const contactDescInput = document.getElementById('contact-description');
-  const contactBtnLabelInput = document.getElementById('contact-btn-label');
-  const contactBtnUrlInput = document.getElementById('contact-btn-url');
-  const contactNoteInput = document.getElementById('contact-note');
-  const saveContactBtn = document.getElementById('save-contact-btn');
 
   // --- ユーティリティ ---
   const ICON_LABELS = {
@@ -160,7 +148,6 @@
           <div class="admin-item-emoji">${escapeHtml(site.icon || '🌐')}</div>
           <div class="admin-item-info">
             <div class="admin-item-title-row">
-              ${site.code ? `<span class="site-code-badge">${escapeHtml(site.code)}</span>` : ''}
               <strong class="admin-item-title">${escapeHtml(site.title)}</strong>
               ${site.featured ? '<span class="mini-badge badge-featured">★ メイン</span>' : ''}
               ${site.hidden ? '<span class="mini-badge badge-hidden">非表示</span>' : ''}
@@ -210,8 +197,6 @@
     siteFormTitle.textContent = '✏️ 作ったサイトの編集';
     siteIdInput.value = site.id;
     siteTitleInput.value = site.title || '';
-    siteCodeInput.value = site.code || '';
-    siteCategoryInput.value = site.category || '';
     siteIconInput.value = site.icon || '🌐';
     siteColorSelect.value = site.color || 'blue';
     siteUrlInput.value = site.url || '';
@@ -248,9 +233,7 @@
     const id = siteIdInput.value || 'site-' + Date.now();
     const newSite = {
       id: id,
-      code: siteCodeInput.value.trim(),
       title: siteTitleInput.value.trim(),
-      category: siteCategoryInput.value.trim(),
       icon: siteIconInput.value.trim() || '🌐',
       color: siteColorSelect.value || 'blue',
       url: siteUrlInput.value.trim(),
@@ -304,7 +287,7 @@
               ${acc.hidden ? '<span class="mini-badge badge-hidden">非表示</span>' : ''}
               ${!active ? '<span class="mini-badge badge-draft">仮枠・準備中</span>' : ''}
             </div>
-            <div class="admin-item-meta">${escapeHtml(acc.handle || '')} ${acc.url ? ' / ' + escapeHtml(acc.url) : '（URL未設定）'}</div>
+            <div class="admin-item-meta">${escapeHtml(acc.url || 'URL未設定')}</div>
           </div>
         </div>
         <div class="admin-item-actions">
@@ -348,7 +331,6 @@
     accountFormTitle.textContent = '✏️ アカウントの編集';
     accountIdInput.value = acc.id;
     accountNameInput.value = acc.name || '';
-    accountHandleInput.value = acc.handle || '';
     accountIconSelect.value = acc.icon || 'web';
     accountTagInput.value = acc.tag || '';
     accountUrlInput.value = acc.url || '';
@@ -384,7 +366,6 @@
     const newAccount = {
       id: id,
       name: accountNameInput.value.trim(),
-      handle: accountHandleInput.value.trim(),
       icon: accountIconSelect.value || 'web',
       url: accountUrlInput.value.trim(),
       description: accountDescInput.value.trim(),
@@ -427,28 +408,6 @@
     };
     saveData();
     showToast('プロフィール情報を保存しました！');
-  });
-
-  // --- 4. お問い合わせ編集 ---
-  function initContactForm() {
-    const c = currentData.contact || {};
-    contactTitleInput.value = c.title || '';
-    contactDescInput.value = c.description || '';
-    contactBtnLabelInput.value = c.buttonLabel || '';
-    contactBtnUrlInput.value = c.buttonUrl || '';
-    contactNoteInput.value = c.note || '';
-  }
-
-  saveContactBtn.addEventListener('click', () => {
-    currentData.contact = {
-      title: contactTitleInput.value.trim(),
-      description: contactDescInput.value.trim(),
-      buttonLabel: contactBtnLabelInput.value.trim(),
-      buttonUrl: contactBtnUrlInput.value.trim(),
-      note: contactNoteInput.value.trim()
-    };
-    saveData();
-    showToast('お問い合わせ情報を保存しました！');
   });
 
   // --- 5. 🌐 ネット公開用 data.js ワンボタン保存（ローカルサーバー直接保存 + IndexedDBフォルダ記憶 + ダウンロード） ---
@@ -688,12 +647,10 @@
           currentData = {
             profile: imported.profile || PORTAL_DATA.profile,
             sites: imported.sites,
-            accounts: imported.accounts,
-            contact: imported.contact || PORTAL_DATA.contact
+            accounts: imported.accounts
           };
           saveData();
           initProfileForm();
-          initContactForm();
           resetSiteForm();
           resetAccountForm();
           alert('データの復元・読み込みが完了しました！');
@@ -717,10 +674,10 @@
     }
   });
 
-  // --- 9. テーマ切替（ライト / ダークモード） ---
+  // --- 9. テーマ切替（デフォルト：ダークモード） ---
   function initThemeToggle() {
     const btn = document.getElementById('theme-toggle-btn');
-    const saved = localStorage.getItem('bpb_theme') || 'light';
+    const saved = localStorage.getItem('bpb5_theme') || 'dark';
     applyTheme(saved);
 
     if (btn) {
@@ -728,7 +685,7 @@
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
         const next = isDark ? 'light' : 'dark';
         applyTheme(next);
-        localStorage.setItem('bpb_theme', next);
+        localStorage.setItem('bpb5_theme', next);
       });
     }
   }
@@ -752,7 +709,6 @@
   initThemeToggle();
   initSaveMode();
   initProfileForm();
-  initContactForm();
   renderSitesList();
   renderAccountsList();
 })();

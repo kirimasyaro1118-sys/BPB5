@@ -18,8 +18,7 @@
         currentData = {
           profile: parsed.profile || PORTAL_DATA.profile,
           sites: Array.isArray(parsed.sites) ? parsed.sites : PORTAL_DATA.sites,
-          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts,
-          contact: parsed.contact || PORTAL_DATA.contact
+          accounts: Array.isArray(parsed.accounts) ? parsed.accounts : PORTAL_DATA.accounts
         };
       }
     } catch (e) {
@@ -114,8 +113,6 @@
             <div class="site-icon-box" aria-hidden="true">${escapeHtml(site.icon || '🌐')}</div>
             <div class="site-badges">
               ${site.featured ? '<span class="site-featured-badge">★ メイン</span>' : ''}
-              ${site.code ? `<span class="site-code-badge">${escapeHtml(site.code)}</span>` : ''}
-              ${site.category ? `<span class="site-category-badge">${escapeHtml(site.category)}</span>` : ''}
             </div>
           </div>
           <h3 class="site-title">${escapeHtml(site.title)}</h3>
@@ -165,7 +162,6 @@
               <h3 class="account-name">${escapeHtml(acc.name)}</h3>
               <span class="account-tag ${active ? '' : 'is-draft'}">${escapeHtml(tagLabel)}</span>
             </div>
-            ${acc.handle ? `<div class="account-handle">${escapeHtml(acc.handle)}</div>` : ''}
             <p class="account-desc">${formatNewlines(acc.description || '')}</p>
           </div>
         ${tagClose}
@@ -173,31 +169,10 @@
     }).join('');
   }
 
-  // --- お問い合わせ描画 ---
-  function renderContact() {
-    const card = document.getElementById('contact-card');
-    const c = currentData.contact;
-    if (!card || !c) return;
-
-    card.innerHTML = `
-      <div class="contact-info">
-        <h2 class="contact-title"><span>✉️</span><span>${escapeHtml(c.title || 'お問い合わせ')}</span></h2>
-        <p class="contact-desc">${formatNewlines(c.description || '')}</p>
-        ${c.note ? `<p class="contact-note">${escapeHtml(c.note)}</p>` : ''}
-      </div>
-      ${isActiveUrl(c.buttonUrl) ? `
-        <a href="${escapeHtml(c.buttonUrl)}" target="_blank" rel="noopener noreferrer" class="contact-btn">
-          ${BRAND_ICONS.x}
-          <span>${escapeHtml(c.buttonLabel || 'お問い合わせを開く')}</span>
-        </a>
-      ` : ''}
-    `;
-  }
-
-  // --- ダークモード / ライトモード切替 ---
+  // --- ダークモード / ライトモード切替（デフォルト：ダークモード） ---
   function initThemeToggle() {
     const btn = document.getElementById('theme-toggle-btn');
-    const saved = localStorage.getItem('bpb_theme') || 'light';
+    const saved = localStorage.getItem('bpb5_theme') || 'dark';
     applyTheme(saved);
 
     if (btn) {
@@ -205,7 +180,7 @@
         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
         const next = isDark ? 'light' : 'dark';
         applyTheme(next);
-        localStorage.setItem('bpb_theme', next);
+        localStorage.setItem('bpb5_theme', next);
       });
     }
   }
@@ -263,5 +238,4 @@
   renderProfile();
   renderSites();
   renderAccounts();
-  renderContact();
 })();

@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1.2.0">
+  <link rel="stylesheet" href="css/style.css?v=1.3.0">
   <script>
     (function() {
-      var saved = localStorage.getItem('bpb_theme');
-      if (saved === 'dark') {
+      var saved = localStorage.getItem('bpb5_theme');
+      if (saved !== 'light') {
         document.documentElement.setAttribute('data-theme', 'dark');
       }
     })();
@@ -45,7 +45,7 @@
         <button id="reset-data-btn" class="btn btn-secondary" style="color: #dc2626;" title="表示がおかしい場合にローカルデータをリセット">
           🔄 リセット
         </button>
-        <button id="theme-toggle-btn" class="icon-btn" title="ダークモード/ライトモード切替">🌙</button>
+        <button id="theme-toggle-btn" class="icon-btn" title="ライトモードに切替">☀️</button>
         <a href="index.html" class="btn btn-secondary">🏠 閲覧サイトに戻る</a>
       </div>
     </header>
@@ -62,22 +62,12 @@
           <form id="site-form">
             <input type="hidden" id="site-id" value="">
 
-            <div class="form-row-2">
-              <div class="form-group">
-                <label class="form-label" for="site-title">サイト名 <span class="required-mark">*</span></label>
-                <input type="text" id="site-title" class="form-input" placeholder="例: 炊きパン’s BPBビルドまとめ" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="site-code">ナンバリング / コード (任意)</label>
-                <input type="text" id="site-code" class="form-input" placeholder="例: BPB3">
-              </div>
+            <div class="form-group">
+              <label class="form-label" for="site-title">サイト名 <span class="required-mark">*</span></label>
+              <input type="text" id="site-title" class="form-input" placeholder="例: 炊きパン’s BPBビルドまとめ" required>
             </div>
 
-            <div class="form-row-3">
-              <div class="form-group">
-                <label class="form-label" for="site-category">カテゴリ</label>
-                <input type="text" id="site-category" class="form-input" placeholder="例: Wiki・攻略">
-              </div>
+            <div class="form-row-2">
               <div class="form-group">
                 <label class="form-label" for="site-icon">アイコン絵文字</label>
                 <input type="text" id="site-icon" class="form-input" placeholder="例: 🍞" value="🌐">
@@ -130,15 +120,9 @@
           <form id="account-form">
             <input type="hidden" id="account-id" value="">
 
-            <div class="form-row-2">
-              <div class="form-group">
-                <label class="form-label" for="account-name">サービス・アカウント名 <span class="required-mark">*</span></label>
-                <input type="text" id="account-name" class="form-input" placeholder="例: X (Twitter) / YouTube" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="account-handle">ID / ハンドル名</label>
-                <input type="text" id="account-handle" class="form-input" placeholder="例: @takitatenopan">
-              </div>
+            <div class="form-group">
+              <label class="form-label" for="account-name">サービス・アカウント名 <span class="required-mark">*</span></label>
+              <input type="text" id="account-name" class="form-input" placeholder="例: X (Twitter) / YouTube" required>
             </div>
 
             <div class="form-row-2">
@@ -225,39 +209,6 @@
           <button type="button" id="save-profile-btn" class="btn btn-primary" style="width: 100%;">💾 プロフィールを保存</button>
         </section>
 
-        <!-- 4. お問い合わせ編集 -->
-        <section class="admin-panel">
-          <h2 class="admin-panel-title">✉️ お問い合わせセクションの編集</h2>
-
-          <div class="form-group">
-            <label class="form-label" for="contact-title">見出し</label>
-            <input type="text" id="contact-title" class="form-input" placeholder="例: お問い合わせ">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="contact-description">案内文</label>
-            <textarea id="contact-description" class="form-textarea" style="min-height: 95px;" placeholder="お問い合わせ方法の説明"></textarea>
-          </div>
-
-          <div class="form-row-2">
-            <div class="form-group">
-              <label class="form-label" for="contact-btn-label">ボタン文字</label>
-              <input type="text" id="contact-btn-label" class="form-input" placeholder="例: X（@takitatenopan）を開く">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="contact-btn-url">ボタンリンク先URL</label>
-              <input type="text" id="contact-btn-url" class="form-input" placeholder="https://x.com/takitatenopan">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label" for="contact-note">補足・注記 (任意)</label>
-            <input type="text" id="contact-note" class="form-input" placeholder="例: ※ 適当なツイートへのリプライでご連絡ください。">
-          </div>
-
-          <button type="button" id="save-contact-btn" class="btn btn-primary" style="width: 100%;">💾 お問い合わせを保存</button>
-        </section>
-
       </div>
 
       <!-- 右カラム：登録済み一覧（並び替え・編集・削除） -->
@@ -293,7 +244,7 @@
   <!-- トースト通知 -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/data.js?v=1.2.0"></script>
-  <script src="js/admin.js?v=1.2.0"></script>
+  <script src="js/data.js?v=1.3.0"></script>
+  <script src="js/admin.js?v=1.3.0"></script>
 </body>
 </html>
