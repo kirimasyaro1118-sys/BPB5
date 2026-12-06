@@ -1,51 +1,47 @@
-// 炊きパン’s リンクまとめ (BPB5) データファイル
+// 炊きパン’s リンクまとめ (BPB5) データファイル (管理画面より生成)
 const PORTAL_DATA = {
   "profile": {
     "siteTitle": "炊きパン’s リンクまとめ",
     "logoEmoji": "🍞",
-    "name": "炊きパン",
-    "badge": "Backpack Battles プレイヤー / サイト制作",
-    "bio": "バックパックバトルズ（Backpack Battles）の攻略サイトやツール・ガチャなどのWebサイトを作っています。\n作成した各サイトと各種アカウントをまとめています。",
-    "footerText": "© 炊きパン - 作ったサイト・各種アカウント"
+    "name": "海馬たきパ",
+    "badge": "",
+    "bio": "Valorant　ソロイモータル\n初キーマウ\nKAY/O追加直後に始め、デッドロック追加直前に芋を踏み、ヴァイス追加後に辞めた\nBPBアドべグラマス57、エンジニアグラマス34\nベータ版からやっている\n雀魂　雀豪\n底で耐え続けている\nぷよぷよ　中級者\nガンスト　ダイヤSSS\n元九美専の環境厨\n\n名前遍歴\n海馬英理→わた→城見闇実→炊きたてのパン→海馬たきパ\n\n推し遍歴\n後で書く",
+    "footerText": ""
   },
   "sites": [
     {
       "id": "bpb3",
+      "code": "BPB3",
       "title": "炊きパン’s BPBビルドまとめ",
+      "category": "",
       "icon": "🍞",
       "color": "amber",
       "url": "https://kirimasyaro1118-sys.github.io/BPB3/",
-      "description": "バックパックバトルズのクラス別ビルド・おすすめ構成・Tipsをまとめた個人Wikiサイトです。",
-      "featured": true,
+      "description": "バックパックバトルのビルド・Tipsをまとめた個人Wikiサイト",
+      "featured": false,
       "hidden": false
     },
     {
       "id": "bpb4",
-      "title": "エッグスシミュ (Eggscalibur Simulator)",
+      "code": "BPB4",
+      "title": "エッグスシミュ",
+      "category": "",
       "icon": "🍳",
       "color": "blue",
       "url": "https://kirimasyaro1118-sys.github.io/BPB4/",
-      "description": "エッグスカリバーと食べ物・マナ等の配置検証ができるバトル配置シミュレーターです。",
+      "description": "ヒートエッグスのシミュレーションが出来るサイト",
       "featured": false,
       "hidden": false
     },
     {
       "id": "bpb2",
+      "code": "BPB2",
       "title": "BPBキメラガチャ",
+      "category": "",
       "icon": "⚔️",
       "color": "purple",
       "url": "https://kirimasyaro1118-sys.github.io/BPB2/",
-      "description": "BPBのアイテムをランダムに組み合わせて究極のキメラアイテムを作成するスロット演出付きガチャサイトです。",
-      "featured": false,
-      "hidden": false
-    },
-    {
-      "id": "bpb1",
-      "title": "BPB10円ガチャ",
-      "icon": "🎰",
-      "color": "emerald",
-      "url": "https://kirimasyaro1118-sys.github.io/BPB1/",
-      "description": "初めて作ったBPB関連サイト。気軽に回せるBPB10円ガチャです。",
+      "description": "BPBのアイテム名を組み合わせたキメラを生成するサイト",
       "featured": false,
       "hidden": false
     },
@@ -58,6 +54,18 @@ const PORTAL_DATA = {
       "description": "テレ東BIZの短い動画のみをまとめたリスト。毎日更新。",
       "featured": false,
       "hidden": false
+    },
+    {
+      "id": "bpb1",
+      "code": "BPB1",
+      "title": "BPB10円ガチャ",
+      "category": "",
+      "icon": "🎰",
+      "color": "emerald",
+      "url": "https://kirimasyaro1118-sys.github.io/BPB1/",
+      "description": "初めて作ったサイト。簡素なガチャ。",
+      "featured": false,
+      "hidden": false
     }
   ],
   "accounts": [
@@ -66,35 +74,35 @@ const PORTAL_DATA = {
       "name": "X (Twitter)",
       "icon": "x",
       "url": "https://x.com/takitatenopan",
-      "description": "メインアカウント。サイトの更新情報やBPBの話題を投稿しています。お問い合わせは適当なツイートにリプしてください。",
-      "tag": "メイン・問い合わせ",
+      "description": "活動垢兼ゲーム垢",
+      "tag": "問い合わせ",
       "hidden": false
     },
     {
       "id": "youtube-placeholder",
-      "name": "YouTube（仮）",
+      "name": "YouTube(歌)",
       "icon": "youtube",
-      "url": "",
-      "description": "動画・配信チャンネル用の仮枠です。管理画面からURLを編集すると有効になります。",
-      "tag": "仮枠",
+      "url": "https://youtube.com/channel/UC_EvED3XfEOugRnSKjDi2HQ?si=GK8Z9kN_Ul3-LXe0",
+      "description": "歌投稿用の垢",
+      "tag": "",
+      "hidden": false
+    },
+    {
+      "id": "account-1796567905252",
+      "name": "YouTube(ゲーム)",
+      "icon": "youtube",
+      "url": "https://youtube.com/channel/UCzPsFKtWlM3EsD26YsGq1Kw?si=igY1hQFQ2bFLAMT5",
+      "description": "ゲーム関連を投稿する垢",
+      "tag": "",
       "hidden": false
     },
     {
       "id": "twitch-placeholder",
-      "name": "Twitch（仮）",
+      "name": "Twitch",
       "icon": "twitch",
-      "url": "",
-      "description": "ライブ配信アカウント用の仮枠です。管理画面からURLを編集すると有効になります。",
-      "tag": "仮枠",
-      "hidden": false
-    },
-    {
-      "id": "note-placeholder",
-      "name": "note（仮）",
-      "icon": "note",
-      "url": "",
-      "description": "記事・攻略メモ用の仮枠です。管理画面からURLを編集すると有効になります。",
-      "tag": "仮枠",
+      "url": "https://www.twitch.tv/kaibaerikj",
+      "description": "アーカイブが残らなくていい配信をするつもりの垢",
+      "tag": "準備中",
       "hidden": false
     }
   ]
